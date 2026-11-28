@@ -1,5 +1,49 @@
 # @generacy-ai/generacy
 
+## 0.11.1
+
+### Patch Changes
+
+- b53241c: Gate MCP tools return a locally-built `inboxUrl` deep-link (#1235).
+
+  `cockpit_gate_open` now returns a required `inboxUrl`
+  (`${appUrl}/dashboard/inbox?gate=<gateId>`) on both `open` and `retained`
+  results, and the read tools `cockpit_gate_status` / `cockpit_gate_list`
+  enrich their responses with the same pointer (`inboxUrl: null` on the
+  `absent` status, one per row for lists). The URL is built in the CLI from the
+  tool's already-derived `gateId` with `appUrl` resolved as
+  `deps.appUrl` > `GENERACY_APP_URL` > `https://app.generacy.ai` — no cloud
+  round-trip and no change to the fire-and-forget orchestrator ack contract.
+  This closes the `/cockpit:auto --gates=ui` "DATA GAP" where the playbook had
+  no real inbox link to print. New result types are internal (not re-exported
+  from `index.ts`).
+
+- 112f69a: Resolve zero-padded `specs/NNN-…` directories by issue number (#1241).
+
+  spec-kit names feature directories with a zero-padded leading number
+  (`specs/006-foo` for issue 6), but the implement→continue tasks.md safety net
+  and five sibling call sites resolved the spec dir by string-prefix matching
+  `${issueNumber}-`. For any issue below 100 the prefix never matched, so the
+  safety net returned `unreadable` and the phase loop failed open — a partial
+  implement advanced as if complete.
+
+  `@generacy-ai/workflow-engine` now exports a shared, pure numeric resolver
+  (`matchSpecDir`, `findSpecDirName`, `SpecDirMatch`) that compares the numeric
+  value of the leading `^(\d+)-` segment, prefers an exact non-padded directory,
+  and reports ambiguity when more than one padded directory resolves to the same
+  issue. `@generacy-ai/orchestrator` (`evaluateTasksMd`, `epic-post-tasks`,
+  `clarification-poster`) and `@generacy-ai/generacy` (`cockpit context`) resolve
+  spec dirs through it, as do the engine's own preflight / get-context /
+  post-tasks-summary actions. Branch-name `startsWith` checks are unchanged.
+
+- Updated dependencies [b493970]
+- Updated dependencies [112596d]
+- Updated dependencies [112f69a]
+- Updated dependencies [02c5921]
+  - @generacy-ai/workflow-engine@0.9.0
+  - @generacy-ai/orchestrator@0.13.4
+  - @generacy-ai/cockpit@0.10.1
+
 ## 0.11.0
 
 ### Minor Changes

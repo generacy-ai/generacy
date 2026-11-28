@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.13.4
+
+### Patch Changes
+
+- b493970: Fix getStatus rename/copy parsing and surface staging/commit failures (#1239).
+
+  `@generacy-ai/workflow-engine`: `GhCliGitHubClient.getStatus()` now runs
+  `git status --porcelain -z --untracked-files=all` and walks the NUL-terminated
+  token stream instead of splitting on newlines. A rename/copy entry (`R`/`C` in
+  either status column) emits its destination path in the header token and its
+  source path as the following token; the parser consumes both and pushes the
+  real paths into `staged`/`unstaged`, never the `old -> new` arrow artifact that
+  the line-split format produced (which was being staged literally, silently
+  dropping renamed files from the commit). `has_changes` now counts porcelain
+  entries, not raw tokens. `--untracked-files=all` is preserved (#1162).
+  `stageFiles` now tolerates an already-staged rename/copy source (whose working
+  tree no longer holds the file, so a batch `git add` aborts with "pathspec did
+  not match any files") by falling back to per-file staging and skipping only the
+  unmatched, already-staged paths — the scoped commit pathspec still records them.
+  Genuine deletions are unaffected (`git add` stages the removal and exits 0).
+
+  `@generacy-ai/orchestrator`: `PrManager.commitAndPush` wraps only the
+  getStatus → filter → stageFiles → commit span in an inner try/catch that returns
+  a new `commit-error` outcome; `commitPushAndEnsurePr` short-circuits it before
+  `ensureDraftPr` into `CommitResult.commitError`. `phase-loop` checks
+  `commitError` alongside `pushRefused` at every commit site and aborts the phase
+  (`completed: false`, no advancement) so a staging/commit throw can no longer be
+  swallowed as a benign `no-changes` that silently loses phase work. Throws from
+  the later revert/push path still collapse to the non-fatal `no-changes`.
+
+- 112596d: Detect `SPECKIT_IMPLEMENT_PARTIAL` / `SPECKIT_IMPLEMENT_BLOCKED` sentinels embedded inside
+  `stream-json` envelopes (assistant `text` content blocks and the terminal `result` string),
+  not only on bare raw lines. Implement phases run under `--output-format stream-json`, so the
+  sentinel never appeared at the start of a raw line and `implementResult` stayed `undefined`,
+  causing a partial implement to be treated as complete. The raw-line fallback is preserved.
+- 112f69a: Resolve zero-padded `specs/NNN-…` directories by issue number (#1241).
+
+  spec-kit names feature directories with a zero-padded leading number
+  (`specs/006-foo` for issue 6), but the implement→continue tasks.md safety net
+  and five sibling call sites resolved the spec dir by string-prefix matching
+  `${issueNumber}-`. For any issue below 100 the prefix never matched, so the
+  safety net returned `unreadable` and the phase loop failed open — a partial
+  implement advanced as if complete.
+
+  `@generacy-ai/workflow-engine` now exports a shared, pure numeric resolver
+  (`matchSpecDir`, `findSpecDirName`, `SpecDirMatch`) that compares the numeric
+  value of the leading `^(\d+)-` segment, prefers an exact non-padded directory,
+  and reports ambiguity when more than one padded directory resolves to the same
+  issue. `@generacy-ai/orchestrator` (`evaluateTasksMd`, `epic-post-tasks`,
+  `clarification-poster`) and `@generacy-ai/generacy` (`cockpit context`) resolve
+  spec dirs through it, as do the engine's own preflight / get-context /
+  post-tasks-summary actions. Branch-name `startsWith` checks are unchanged.
+
+- 02c5921: Treat a missing clarifications.md (spec dir present) as "no pending questions" so a zero-question clarify phase advances to plan instead of stranding at waiting-for:clarification. Non-ENOENT read errors, missing spec dirs, and unparseable files still fail closed.
+- Updated dependencies [b493970]
+- Updated dependencies [112f69a]
+  - @generacy-ai/workflow-engine@0.9.0
+  - @generacy-ai/cockpit@0.10.1
+
 ## 0.13.3
 
 ### Patch Changes
