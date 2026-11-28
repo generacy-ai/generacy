@@ -1,5 +1,13 @@
 # @generacy-ai/cockpit
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies [b493970]
+- Updated dependencies [112f69a]
+  - @generacy-ai/workflow-engine@0.9.0
+
 ## 0.10.0
 
 ### Minor Changes
