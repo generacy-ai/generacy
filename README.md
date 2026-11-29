@@ -2,6 +2,8 @@
 
 Generacy helps GitHub teams coordinate AI-assisted changes across repositories. Start with an issue from your backlog, let agents work in isolated environments, and review linked draft pull requests from the affected repositories before merging.
 
+**See it in GitHub.** In [this internal example](https://github.com/generacy-ai/generacy/issues/1219), our team split one goal into work in two repositories. Generacy drafted changes in [Agency](https://github.com/generacy-ai/agency/pull/512) and [Generacy](https://github.com/generacy-ai/generacy/pull/1220), and a maintainer merged each pull request.
+
 **Trying Generacy?** Follow the [product onboarding guide](https://generacy.ai/docs/onboarding) to connect a GitHub repository and run your first issue. For a first trial, use a disposable repository and review the resulting pull request without merging it.
 
 **Contributing to Generacy?** Use the development instructions below to build and test this repository.
