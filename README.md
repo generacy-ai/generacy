@@ -10,36 +10,21 @@ Generacy helps GitHub teams coordinate AI-assisted changes across repositories. 
 
 ### Prerequisites
 
-- Node.js >= 20.0.0
-- pnpm (recommended) or npm
+- Node.js 22 (the version used by CI)
+- pnpm 9.15.9 (pinned in `package.json`)
 
-### Installation
+### Build and test
 
-```bash
-pnpm install
-```
-
-### Development
+Run these commands from the repository root:
 
 ```bash
-# Start development server
-pnpm dev
-
-# Build project
+pnpm install --frozen-lockfile
+pnpm -r run --if-present build
 pnpm build
-
-# Run tests
 pnpm test
-
-# Watch mode for tests
-pnpm test:watch
-
-# Lint code
-pnpm lint
-
-# Fix linting issues
-pnpm lint:fix
 ```
+
+See the [CI workflow](.github/workflows/ci.yml) for workspace tests, lint, type checking, and integration tests.
 
 ## Project Structure
 
@@ -53,20 +38,6 @@ generacy/
 ├── scripts/          # Build and utility scripts
 └── specs/            # Feature specifications
 ```
-
-## Development Stack
-
-For Firebase emulators and backend services, use the development stack:
-
-```bash
-# Start the stack
-/workspaces/tetrad-development/scripts/stack start
-
-# Load environment variables
-source /workspaces/tetrad-development/scripts/stack-env.sh
-```
-
-See [Development Stack Documentation](https://github.com/generacy-ai/tetrad-development/blob/develop/docs/DEVELOPMENT_STACK.md) for details.
 
 ## Testing
 
@@ -102,7 +73,6 @@ This repository includes VS Code extension development and publishing infrastruc
 ## Documentation
 
 - **API Documentation**: See `/docs/api/`
-- **Development Stack**: [tetrad-development/docs/DEVELOPMENT_STACK.md](https://github.com/generacy-ai/tetrad-development/blob/develop/docs/DEVELOPMENT_STACK.md)
 - **MCP Testing Tools**: [tetrad-development/docs/MCP_TESTING_TOOLS.md](https://github.com/generacy-ai/tetrad-development/blob/develop/docs/MCP_TESTING_TOOLS.md)
 - **Publishing Guide**: [/docs/publishing/vscode-marketplace-setup.md](/docs/publishing/vscode-marketplace-setup.md)
 
