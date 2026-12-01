@@ -67,7 +67,7 @@ name: build-and-test
 description: Build and test a Node.js project
 
 inputs:
-  nodeVersion:
+  - name: nodeVersion
     type: string
     default: "20"
     description: Node.js version to use
