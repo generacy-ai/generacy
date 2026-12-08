@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 
 vi.mock('node:child_process', () => ({
@@ -62,7 +65,7 @@ describe('claudeLoginCommand', () => {
     const cmd = claudeLoginCommand();
 
     // Run the action (it will call process.exit at the end)
-    const actionPromise = cmd.parseAsync(['node', 'generacy', 'claude-login']);
+    const actionPromise = cmd.parseAsync(['node', 'generacy']);
 
     // Simulate claude /login output with a URL
     await new Promise((r) => setTimeout(r, 10));
@@ -97,6 +100,45 @@ describe('claudeLoginCommand', () => {
     expect(process.exit).toHaveBeenCalledWith(0);
   });
 
+  it('targets the exact Compose file used by launch, even when the path has spaces', async () => {
+    const projectDir = mkdtempSync(join(tmpdir(), 'generacy login '));
+    const generacyDir = join(projectDir, '.generacy');
+    const composeFile = join(generacyDir, 'docker-compose.yml');
+    try {
+      mkdirSync(generacyDir);
+      writeFileSync(composeFile, 'name: generated-project\nservices: {}\n');
+      mockedGetClusterContext.mockResolvedValue({
+        clusterId: 'not-the-compose-name',
+        projectId: 'proj_abc',
+        orgId: 'org_xyz',
+        cloudUrl: 'https://api.generacy.ai',
+        generacyDir,
+        projectDir,
+      });
+
+      const fakeChild = createFakeChild();
+      mockedSpawn.mockImplementation(() => {
+        setImmediate(() => {
+          fakeChild.stdout.end();
+          fakeChild.emit('close', 42);
+        });
+        return fakeChild as unknown as ReturnType<typeof spawn>;
+      });
+
+      const { claudeLoginCommand } = await import('../index.js');
+      await claudeLoginCommand().parseAsync(['node', 'generacy']);
+
+      expect(mockedSpawn).toHaveBeenCalledWith(
+        'docker',
+        ['compose', '-f', composeFile, 'exec', '-it', 'orchestrator', 'claude', '/login'],
+        { cwd: projectDir, stdio: ['inherit', 'pipe', 'inherit'] },
+      );
+      expect(process.exit).toHaveBeenCalledWith(42);
+    } finally {
+      rmSync(projectDir, { recursive: true, force: true });
+    }
+  });
+
   it('exits with non-zero when docker compose fails', async () => {
     mockedGetClusterContext.mockResolvedValue({
       clusterId: 'my-cluster',
@@ -113,7 +155,7 @@ describe('claudeLoginCommand', () => {
     const { claudeLoginCommand } = await import('../index.js');
     const cmd = claudeLoginCommand();
 
-    const actionPromise = cmd.parseAsync(['node', 'generacy', 'claude-login']);
+    const actionPromise = cmd.parseAsync(['node', 'generacy']);
 
     await new Promise((r) => setTimeout(r, 10));
     fakeChild.stdout.end();
