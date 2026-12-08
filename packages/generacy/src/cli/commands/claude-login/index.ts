@@ -1,5 +1,7 @@
 import { Command } from 'commander';
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { getLogger } from '../../utils/logger.js';
 import { getClusterContext } from '../../utils/cluster-context.js';
 import { openUrl } from '../../utils/browser.js';
@@ -26,13 +28,19 @@ export function claudeLoginCommand(): Command {
         openUrl(url);
       });
 
+      const composeFile = join(context.generacyDir, 'docker-compose.yml');
+      // The generated launch file supplies the same Compose project name as launch/up.
+      const generated = existsSync(composeFile);
+      const composeArgs = generated
+        ? ['-f', composeFile]
+        : ['--project-name', context.clusterId, '--project-directory', context.projectDir];
       const child = spawn('docker', [
         'compose',
-        '--project-name', context.clusterId,
-        '--project-directory', context.projectDir,
+        ...composeArgs,
         'exec', '-it', 'orchestrator',
         'claude', '/login',
       ], {
+        ...(generated ? { cwd: context.projectDir } : {}),
         stdio: ['inherit', 'pipe', 'inherit'],
       });
 
